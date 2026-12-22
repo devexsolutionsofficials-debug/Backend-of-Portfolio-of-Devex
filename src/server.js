@@ -18,6 +18,7 @@ import { getAdminMetrics, recordMetric } from './controllers/metricsController.j
 const app = express();
 const port = Number(process.env.PORT || 8000);
 const allowedOrigin = (process.env.SITE_URL || 'http://localhost:5173').replace(/\/+$/, '');
+const vercelOriginPattern = /^https:\/\/[a-z0-9-]+(?:-[a-z0-9-]+)*\.vercel\.app$/i;
 const uploadDirectory = join(dirname(fileURLToPath(import.meta.url)), '../uploads');
 const apiRateLimit = createApiRateLimiter({ limit: Number(process.env.API_RATE_LIMIT_MAX) || 180 });
 const uploadConcurrencyLimit = createUploadConcurrencyLimit(Number(process.env.MAX_CONCURRENT_MEDIA_UPLOADS) || 1);
@@ -27,7 +28,8 @@ app.disable('x-powered-by');
 app.use(securityHeaders);
 app.use(cors({
   origin(origin, callback) {
-    if (!origin || origin.replace(/\/+$/, '') === allowedOrigin) return callback(null, true);
+    const normalizedOrigin = origin?.replace(/\/+$/, '');
+    if (!origin || normalizedOrigin === allowedOrigin || vercelOriginPattern.test(normalizedOrigin || '')) return callback(null, true);
     return callback(new HttpError(403, 'Origin not allowed.'));
   },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
